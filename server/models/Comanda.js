@@ -1,15 +1,18 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
-
-const Comanda = sequelize.define("Comanda", {
+module.exports = (sequelize, DataTypes) => {
+  const Comanda = sequelize.define("Comanda", {
+    mesaId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
     estado: {
-        type: DataTypes.ENUM("Abierta", "Cerrada"),
-        defaultValue: "Abierta"
+      type: DataTypes.STRING,
+      defaultValue: "Abierta",
     },
     total: {
-        type: DataTypes.DECIMAL,
-        defaultValue: 0
-    }
-});
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
+  });
 
-module.exports = Comanda;
+  return Comanda;
+};

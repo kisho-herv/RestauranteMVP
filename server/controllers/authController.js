@@ -1,92 +1,47 @@
+const { Usuario } = require("../models");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const { User } = require("../models");
-
+// REGISTRO
 exports.register = async (req, res) => {
+  try {
+    const { nombre, email, password } = req.body;
 
-    try {
+    const hash = await bcrypt.hash(password, 10);
 
-        const { nombre, email, password } = req.body;
+    const user = await Usuario.create({
+      nombre,
+      email,
+      password: hash,
+    });
 
-        const existe = await User.findOne({
-            where: { email }
-        });
-
-        if (existe) {
-
-            return res.status(400).json({
-                mensaje: "El usuario ya existe"
-            });
-
-        }
-
-        const hash = await bcrypt.hash(password,10);
-
-        const usuario = await User.create({
-
-            nombre,
-            email,
-            password: hash
-
-        });
-
-        res.status(201).json(usuario);
-
-    } catch(error){
-
-        res.status(500).json(error);
-
-    }
-
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
 
-exports.login = async(req,res)=>{
+// LOGIN
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
-    try{
+    const user = await Usuario.findOne({ where: { email } });
 
-        const {email,password}=req.body;
+    if (!user) return res.status(400).json({ error: "Usuario no existe" });
 
-        const usuario=await User.findOne({
-            where:{email}
-        });
+    const ok = await bcrypt.compare(password, user.password);
 
-        if(!usuario){
+    if (!ok) return res.status(400).json({ error: "Password incorrecta" });
 
-            return res.status(404).json({
-                mensaje:"Usuario no encontrado"
-            });
+    const token = jwt.sign(
+      { id: user.id, rol: user.rol },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
-        }
-
-        const valido=await bcrypt.compare(
-            password,
-            usuario.password
-        );
-
-        if(!valido){
-
-            return res.status(401).json({
-                mensaje:"Contraseña incorrecta"
-            });
-
-        }
-
-        const token=jwt.sign({
-
-            id:usuario.id,
-            email:usuario.email
-
-        },process.env.JWT_SECRET);
-
-        res.json({
-            token
-        });
-
-    }catch(error){
-
-        res.status(500).json(error);
-
-    }
-
-}
+    res.json({ token, user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

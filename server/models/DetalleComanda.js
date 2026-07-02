@@ -1,13 +1,22 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
+module.exports = (sequelize, DataTypes) => {
+  const DetalleComanda = sequelize.define("DetalleComanda", {
+    comandaId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    menuId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    cantidad: {
+      type: DataTypes.INTEGER,
+      defaultValue: 1,
+    },
+    precio: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+  });
 
-const DetalleComanda = sequelize.define("DetalleComanda", {
-    cantidad: DataTypes.INTEGER,
-    subtotal: DataTypes.DECIMAL,
-    estado: {
-        type: DataTypes.ENUM("Pendiente","Preparando","Listo"),
-        defaultValue: "Pendiente"
-    }
-});
-
-module.exports = DetalleComanda;
+  return DetalleComanda;
+};
