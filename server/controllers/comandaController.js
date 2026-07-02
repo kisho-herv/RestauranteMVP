@@ -1,97 +1,88 @@
-const { Comanda, DetalleComanda, Menu, Mesa } = require("../models");
+const { Comanda, Mesa, DetalleComanda, Menu } = require("../models");
 
-// CREAR COMANDA
 exports.crearComanda = async (req, res) => {
   try {
     const { mesaId } = req.body;
+    const userId = req.user.id;
 
-    const comanda = await Comanda.create({
-      mesaId,
-      estado: "Abierta",
-      total: 0,
+    // 🔥 1. buscar comanda abierta de esa mesa
+    let comanda = await Comanda.findOne({
+      where: {
+        mesaId,
+        estado: "Abierta",
+      },
     });
 
-    // marcar mesa ocupada
-    await Mesa.update(
-      { estado: "Ocupada" },
-      { where: { id: mesaId } }
-    );
+    // 🔥 2. si no existe, crearla
+    if (!comanda) {
+      comanda = await Comanda.create({
+        mesaId,
+        userId,
+        estado: "Abierta",
+        total: 0,
+      });
+    }
 
     res.json(comanda);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.log(error);
+    res.status(500).json({ msg: "Error comanda" });
   }
 };
 
-// AGREGAR ITEM + TOTAL
 exports.agregarItem = async (req, res) => {
-  try {
-    const { comandaId, menuId, cantidad } = req.body;
+  const { comandaId, menuId, cantidad } = req.body;
 
-    const menu = await Menu.findByPk(menuId);
+  const producto = await Menu.findByPk(menuId);
 
-    await DetalleComanda.create({
-      comandaId,
-      menuId,
-      cantidad,
-      precio: menu.precio,
-    });
+  const subtotal = producto.precio * cantidad;
 
-    const items = await DetalleComanda.findAll({
-      where: { comandaId },
-    });
+  await DetalleComanda.create({
+    comandaId,
+    menuId,
+    cantidad,
+    precio: producto.precio,
+    subtotal,
+  });
 
-    let total = 0;
+  const items = await DetalleComanda.findAll({ where: { comandaId } });
 
-    items.forEach((i) => {
-      total += i.precio * i.cantidad;
-    });
+  const total = items.reduce((acc, i) => acc + i.subtotal, 0);
 
-    await Comanda.update(
-      { total },
-      { where: { id: comandaId } }
-    );
+  await Comanda.update({ total }, { where: { id: comandaId } });
 
-    res.json({ mensaje: "Item agregado", total });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  res.json({ total });
 };
 
-// OBTENER COMANDA
 exports.obtenerComanda = async (req, res) => {
-  try {
-    const comanda = await Comanda.findByPk(req.params.id, {
-      include: [DetalleComanda],
-    });
+  const comanda = await Comanda.findByPk(req.params.id, {
+    include: DetalleComanda,
+  });
 
-    res.json(comanda);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  res.json(comanda);
 };
 
-// CERRAR COMANDA (FACTURA FINAL)
 exports.cerrarComanda = async (req, res) => {
+  const comanda = await Comanda.findByPk(req.params.id);
+
+  await comanda.update({ estado: "Cerrada" });
+
+  const mesa = await Mesa.findByPk(comanda.mesaId);
+  await mesa.update({ estado: "Libre" });
+
+  res.json({ msg: "Cerrada" });
+};
+
+exports.listarComandas = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const comanda = await Comanda.findByPk(id);
-
-    comanda.estado = "Cerrada";
-    await comanda.save();
-
-    // liberar mesa
-    await Mesa.update(
-      { estado: "Libre" },
-      { where: { id: comanda.mesaId } }
-    );
-
-    res.json({
-      mensaje: "Comanda cerrada",
-      total: comanda.total,
+    const data = await Comanda.findAll({
+      include: ["Mesa", "User", "DetalleComandas"],
+      order: [["id", "DESC"]],
     });
+
+    res.json(data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.log(error);
+    res.status(500).json({ msg: "Error al listar comandas" });
   }
 };

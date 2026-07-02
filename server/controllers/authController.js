@@ -1,47 +1,38 @@
-const { Usuario } = require("../models");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { User } = require("../models");
 
-// REGISTRO
 exports.register = async (req, res) => {
-  try {
-    const { nombre, email, password } = req.body;
+  const { nombre, email, password } = req.body;
 
-    const hash = await bcrypt.hash(password, 10);
+  const existe = await User.findOne({ where: { email } });
+  if (existe) return res.status(400).json({ msg: "Usuario existe" });
 
-    const user = await Usuario.create({
-      nombre,
-      email,
-      password: hash,
-    });
+  const hash = await bcrypt.hash(password, 10);
 
-    res.json(user);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  const user = await User.create({
+    nombre,
+    email,
+    password: hash,
+  });
+
+  res.json(user);
 };
 
-// LOGIN
 exports.login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = req.body;
 
-    const user = await Usuario.findOne({ where: { email } });
+  const user = await User.findOne({ where: { email } });
+  if (!user) return res.status(400).json({ msg: "No existe" });
 
-    if (!user) return res.status(400).json({ error: "Usuario no existe" });
+  const ok = await bcrypt.compare(password, user.password);
+  if (!ok) return res.status(400).json({ msg: "Password incorrecta" });
 
-    const ok = await bcrypt.compare(password, user.password);
+  const token = jwt.sign(
+    { id: user.id, email: user.email },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
 
-    if (!ok) return res.status(400).json({ error: "Password incorrecta" });
-
-    const token = jwt.sign(
-      { id: user.id, rol: user.rol },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
-    );
-
-    res.json({ token, user });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  res.json({ token });
 };

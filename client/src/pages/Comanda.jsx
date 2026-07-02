@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  crearComanda,
-  agregarItem,
-  getComanda,
-  getMenu,
-} from "../services/comandaService";
+import api from "../services/api";
 
 function Comanda() {
   const [mesaId, setMesaId] = useState("");
@@ -19,24 +14,26 @@ function Comanda() {
   }, []);
 
   const cargarMenu = async () => {
-    const data = await getMenu();
-    setMenu(data);
+    const res = await api.get("/menu");
+    setMenu(res.data);
   };
 
-  const crear = async () => {
-    const data = await crearComanda(Number(mesaId));
-    setComanda(data);
-  };
+  const crearComanda = async () => {
+  if (!mesaId || isNaN(Number(mesaId))) {
+    alert("Mesa inválida");
+    return;
+  }
 
-  const refrescar = async () => {
-    const data = await getComanda(comanda.id);
-    setComanda(data);
-  };
+  const res = await api.post("/comandas", {
+    mesaId: Number(mesaId),
+  });
 
-  const agregar = async () => {
+  setComanda(res.data);
+};
+  const agregarItem = async () => {
     if (!menuId || !cantidad) return;
 
-    await agregarItem({
+    await api.post("/comandas/item", {
       comandaId: comanda.id,
       menuId: Number(menuId),
       cantidad: Number(cantidad),
@@ -45,41 +42,59 @@ function Comanda() {
     refrescar();
   };
 
-  const cerrar = async () => {
+  const refrescar = async () => {
+    const res = await api.get(`/comandas/${comanda.id}`);
+    setComanda(res.data);
+  };
+
+  const cerrarComanda = async () => {
     await api.put(`/comandas/cerrar/${comanda.id}`);
-    alert("Comanda cerrada");
     setComanda(null);
+    setMesaId("");
   };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Comandas FINAL</h2>
+    <div style={styles.container}>
+      <h1 style={styles.title}>🧾 Comandas POS</h1>
 
+      {/* CREAR COMANDA */}
       {!comanda && (
-        <div>
+        <div style={styles.card}>
+          <h3>Crear comanda</h3>
+
           <input
-            placeholder="Mesa ID"
+            style={styles.input}
+            placeholder="ID Mesa"
             value={mesaId}
             onChange={(e) => setMesaId(e.target.value)}
           />
 
-          <button onClick={crear}>Crear comanda</button>
+          <button style={styles.btnPrimary} onClick={crearComanda}>
+            Abrir comanda
+          </button>
         </div>
       )}
 
+      {/* COMANDA ACTIVA */}
       {comanda && (
-        <div>
-          <h3>Comanda #{comanda.id}</h3>
+        <div style={styles.ticket}>
+          <h2>🍽 Comanda #{comanda.id}</h2>
 
-          <h4>Total: ${comanda.total}</h4>
+          <p>
+            <b>Total:</b>{" "}
+            <span style={{ color: "#16a34a", fontSize: "18px" }}>
+              ${comanda.total}
+            </span>
+          </p>
 
-          <div>
+          {/* AGREGAR PRODUCTO */}
+          <div style={styles.row}>
             <select
+              style={styles.input}
               value={menuId}
               onChange={(e) => setMenuId(e.target.value)}
             >
-              <option value="">Producto</option>
-
+              <option value="">Seleccionar producto</option>
               {menu.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nombre} - ${m.precio}
@@ -88,28 +103,146 @@ function Comanda() {
             </select>
 
             <input
+              style={styles.inputSmall}
               type="number"
               min="1"
               value={cantidad}
               onChange={(e) => setCantidad(e.target.value)}
             />
 
-            <button onClick={agregar}>Agregar</button>
-            <button onClick={refrescar}>Refrescar</button>
-            <button onClick={cerrar}>Cerrar comanda</button>
+            <button style={styles.btnAdd} onClick={agregarItem}>
+              Agregar
+            </button>
           </div>
 
-          <h4>Items</h4>
+          <button style={styles.btnRefresh} onClick={refrescar}>
+            Refrescar
+          </button>
 
-          {comanda.DetalleComandas?.map((i, idx) => (
-            <div key={idx}>
-              Producto {i.menuId} | Cant {i.cantidad} | ${i.precio}
-            </div>
-          ))}
+          {/* ITEMS */}
+          <h3>📦 Productos</h3>
+
+          <div style={styles.items}>
+            {comanda.DetalleComandas?.length === 0 && (
+              <p>No hay productos</p>
+            )}
+
+            {comanda.DetalleComandas?.map((i, idx) => (
+              <div key={idx} style={styles.item}>
+                <span>Producto #{i.menuId}</span>
+                <span>x{i.cantidad}</span>
+                <span style={{ color: "#16a34a" }}>${i.subtotal}</span>
+              </div>
+            ))}
+          </div>
+
+          <button style={styles.btnClose} onClick={cerrarComanda}>
+            Cerrar comanda
+          </button>
         </div>
       )}
     </div>
   );
 }
+
+const styles = {
+  container: {
+    padding: "20px",
+    fontFamily: "Arial",
+    background: "#f9fafb",
+    minHeight: "100vh",
+  },
+
+  title: {
+    fontSize: "28px",
+    marginBottom: "20px",
+  },
+
+  card: {
+    padding: "15px",
+    background: "white",
+    borderRadius: "12px",
+    border: "1px solid #e5e7eb",
+    maxWidth: "300px",
+  },
+
+  ticket: {
+    padding: "20px",
+    background: "white",
+    borderRadius: "12px",
+    border: "1px dashed #999",
+    maxWidth: "500px",
+  },
+
+  input: {
+    padding: "10px",
+    borderRadius: "8px",
+    border: "1px solid #ccc",
+    flex: 1,
+  },
+
+  inputSmall: {
+    width: "60px",
+    padding: "10px",
+    borderRadius: "8px",
+    border: "1px solid #ccc",
+  },
+
+  row: {
+    display: "flex",
+    gap: "10px",
+    marginBottom: "10px",
+  },
+
+  btnPrimary: {
+    marginTop: "10px",
+    padding: "10px",
+    background: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: "8px",
+    cursor: "pointer",
+  },
+
+  btnAdd: {
+    padding: "10px",
+    background: "#16a34a",
+    color: "white",
+    border: "none",
+    borderRadius: "8px",
+  },
+
+  btnRefresh: {
+    marginTop: "10px",
+    padding: "6px 10px",
+    background: "#f59e0b",
+    color: "white",
+    border: "none",
+    borderRadius: "6px",
+    cursor: "pointer",
+  },
+
+  btnClose: {
+    marginTop: "15px",
+    padding: "10px",
+    width: "100%",
+    background: "#ef4444",
+    color: "white",
+    border: "none",
+    borderRadius: "8px",
+    cursor: "pointer",
+  },
+
+  items: {
+    marginTop: "10px",
+  },
+
+  item: {
+    display: "flex",
+    justifyContent: "space-between",
+    padding: "8px",
+    borderBottom: "1px solid #eee",
+  },
+};
 
 export default Comanda;

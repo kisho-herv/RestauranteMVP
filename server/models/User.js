@@ -1,22 +1,8 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
-
-const User = sequelize.define("User", {
-    nombre: {
-        type: DataTypes.STRING,
-        allowNull: false
-    },
-    email: {
-        type: DataTypes.STRING,
-        unique: true
-    },
-    password: {
-        type: DataTypes.STRING
-    },
-    rol: {
-        type: DataTypes.STRING,
-        defaultValue: "mozo"
-    }
-});
-
-module.exports = User;
+module.exports = (sequelize, DataTypes) => {
+  return sequelize.define("User", {
+    nombre: DataTypes.STRING,
+    email: { type: DataTypes.STRING, unique: true },
+    password: DataTypes.STRING,
+    rol: { type: DataTypes.STRING, defaultValue: "mozo" },
+  });
+};

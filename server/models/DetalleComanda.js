@@ -1,22 +1,9 @@
 module.exports = (sequelize, DataTypes) => {
-  const DetalleComanda = sequelize.define("DetalleComanda", {
-    comandaId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-    menuId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-    cantidad: {
-      type: DataTypes.INTEGER,
-      defaultValue: 1,
-    },
-    precio: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
+  return sequelize.define("DetalleComanda", {
+    comandaId: DataTypes.INTEGER,
+    menuId: DataTypes.INTEGER,
+    cantidad: DataTypes.INTEGER,
+    precio: DataTypes.FLOAT,
+    subtotal: DataTypes.FLOAT,
   });
-
-  return DetalleComanda;
 };

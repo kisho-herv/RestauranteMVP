@@ -1,11 +1,8 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
-
-const Menu = sequelize.define("Menu", {
+module.exports = (sequelize, DataTypes) => {
+  return sequelize.define("Menu", {
     nombre: DataTypes.STRING,
     descripcion: DataTypes.STRING,
-    precio: DataTypes.DECIMAL,
-    categoria: DataTypes.STRING
-});
-
-module.exports = Menu;
+    precio: DataTypes.FLOAT,
+    categoria: DataTypes.STRING,
+  });
+};

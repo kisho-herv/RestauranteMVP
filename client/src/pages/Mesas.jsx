@@ -36,8 +36,7 @@ function Mesas() {
   };
 
   const toggleEstado = async (mesa) => {
-    const nuevoEstado =
-      mesa.estado === "Libre" ? "Ocupada" : "Libre";
+    const nuevoEstado = mesa.estado === "Libre" ? "Ocupada" : "Libre";
 
     await api.put(`/mesas/${mesa.id}`, {
       ...mesa,
@@ -48,53 +47,164 @@ function Mesas() {
   };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Mesas</h2>
+    <div style={styles.container}>
+      <h1 style={styles.title}>🍽 Mesas del Restaurante</h1>
 
-      {/* FORM */}
-      <div style={{ marginBottom: "20px" }}>
+      {/* FORMULARIO */}
+      <div style={styles.form}>
         <input
-          placeholder="Número"
+          style={styles.input}
+          placeholder="Número de mesa"
           value={numero}
           onChange={(e) => setNumero(e.target.value)}
         />
 
         <input
+          style={styles.input}
           placeholder="Capacidad"
           value={capacidad}
           onChange={(e) => setCapacidad(e.target.value)}
         />
 
-        <button onClick={guardarMesa}>Crear</button>
+        <button style={styles.btnPrimary} onClick={guardarMesa}>
+          + Crear Mesa
+        </button>
       </div>
 
-      {/* LISTA */}
-      {mesas.map((m) => (
-        <div
-          key={m.id}
-          style={{
-            padding: "10px",
-            margin: "10px",
-            border: "1px solid black",
-            backgroundColor:
-              m.estado === "Libre" ? "#d4ffd4" : "#ffd4d4",
-          }}
-        >
-          <strong>Mesa {m.numero}</strong>
-          <p>Estado: {m.estado}</p>
-          <p>Capacidad: {m.capacidad}</p>
+      {/* GRID MESAS */}
+      <div style={styles.grid}>
+        {mesas.map((m) => (
+          <div
+            key={m.id}
+            style={{
+              ...styles.card,
+              backgroundColor: m.estado === "Libre" ? "#ecfdf5" : "#fef2f2",
+              borderColor: m.estado === "Libre" ? "#10b981" : "#ef4444",
+            }}
+          >
+            <h2 style={styles.mesaTitle}>Mesa {m.numero}</h2>
 
-          <button onClick={() => eliminar(m.id)}>
-            Eliminar
-          </button>
+            <p style={styles.estado}>
+              Estado:{" "}
+              <span
+                style={{
+                  color: m.estado === "Libre" ? "#10b981" : "#ef4444",
+                  fontWeight: "bold",
+                }}
+              >
+                {m.estado}
+              </span>
+            </p>
 
-          <button onClick={() => toggleEstado(m)}>
-            Cambiar estado
-          </button>
-        </div>
-      ))}
+            <p style={styles.text}>Capacidad: {m.capacidad} personas</p>
+
+            <div style={styles.actions}>
+              <button
+                style={styles.btnToggle}
+                onClick={() => toggleEstado(m)}
+              >
+                Cambiar estado
+              </button>
+
+              <button
+                style={styles.btnDelete}
+                onClick={() => eliminar(m.id)}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
+const styles = {
+  container: {
+    padding: "20px",
+    fontFamily: "Arial",
+    background: "#f9fafb",
+    minHeight: "100vh",
+  },
+
+  title: {
+    marginBottom: "20px",
+    fontSize: "28px",
+  },
+
+  form: {
+    display: "flex",
+    gap: "10px",
+    marginBottom: "20px",
+  },
+
+  input: {
+    padding: "10px",
+    borderRadius: "8px",
+    border: "1px solid #ccc",
+    outline: "none",
+  },
+
+  btnPrimary: {
+    padding: "10px 15px",
+    background: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: "8px",
+    cursor: "pointer",
+  },
+
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+    gap: "15px",
+  },
+
+  card: {
+    padding: "15px",
+    borderRadius: "12px",
+    border: "2px solid",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+    transition: "0.2s",
+  },
+
+  mesaTitle: {
+    marginBottom: "10px",
+  },
+
+  estado: {
+    marginBottom: "5px",
+  },
+
+  text: {
+    marginBottom: "10px",
+  },
+
+  actions: {
+    display: "flex",
+    gap: "10px",
+  },
+
+  btnToggle: {
+    flex: 1,
+    padding: "6px",
+    background: "#f59e0b",
+    border: "none",
+    borderRadius: "6px",
+    color: "white",
+    cursor: "pointer",
+  },
+
+  btnDelete: {
+    flex: 1,
+    padding: "6px",
+    background: "#ef4444",
+    border: "none",
+    borderRadius: "6px",
+    color: "white",
+    cursor: "pointer",
+  },
+};
 
 export default Mesas;

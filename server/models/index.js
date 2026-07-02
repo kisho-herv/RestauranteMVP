@@ -1,32 +1,30 @@
-const User = require("./User");
-const Mesa = require("./Mesa");
-const Menu = require("./Menu");
-const Comanda = require("./Comanda");
-const DetalleComanda = require("./DetalleComanda");
+const sequelize = require("../config/database");
+const { DataTypes } = require("sequelize");
 
-Mesa.hasMany(Comanda);
-Comanda.belongsTo(Mesa);
+const User = require("./User")(sequelize, DataTypes);
+const Mesa = require("./Mesa")(sequelize, DataTypes);
+const Menu = require("./Menu")(sequelize, DataTypes);
+const Comanda = require("./Comanda")(sequelize, DataTypes);
+const DetalleComanda = require("./DetalleComanda")(sequelize, DataTypes);
 
-User.hasMany(Comanda);
-Comanda.belongsTo(User);
+// 🔥 RELACIONES CORRECTAS (IMPORTANTE)
+Mesa.hasMany(Comanda, { foreignKey: "mesaId" });
+Comanda.belongsTo(Mesa, { foreignKey: "mesaId" });
 
-Comanda.hasMany(DetalleComanda);
-DetalleComanda.belongsTo(Comanda);
+User.hasMany(Comanda, { foreignKey: "userId" });
+Comanda.belongsTo(User, { foreignKey: "userId" });
 
-Menu.hasMany(DetalleComanda);
-DetalleComanda.belongsTo(Menu);
+Comanda.hasMany(DetalleComanda, { foreignKey: "comandaId" });
+DetalleComanda.belongsTo(Comanda, { foreignKey: "comandaId" });
+
+Menu.hasMany(DetalleComanda, { foreignKey: "menuId" });
+DetalleComanda.belongsTo(Menu, { foreignKey: "menuId" });
 
 module.exports = {
-    User,
-    Mesa,
-    Menu,
-    Comanda,
-    DetalleComanda
+  sequelize,
+  User,
+  Mesa,
+  Menu,
+  Comanda,
+  DetalleComanda,
 };
-
-db.Comanda = require("./comanda")(sequelize, Sequelize.DataTypes);
-db.DetalleComanda = require("./detalleComanda")(sequelize, Sequelize.DataTypes);
-
-// RELACIONES
-db.Comanda.hasMany(db.DetalleComanda, { foreignKey: "comandaId" });
-db.DetalleComanda.belongsTo(db.Comanda, { foreignKey: "comandaId" });
